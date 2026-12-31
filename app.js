@@ -1,6 +1,6 @@
 const $ = document.getElementById('app'), SCENES = ['jungle', 'street', 'sea', 'space', 'farm', 'dino', 'train', 'sky', 'garden', 'party', 'snow', 'build']
 const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
-const I = { back: ic('<path d="M14 5l-7 7 7 7M7 12h11"/>'), next: ic('<path d="M10 5l7 7-7 7M17 12H5"/>'), list: ic('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'), eye: ic('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), photo: ic('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>') }
+const I = { back: ic('<path d="M14 5l-7 7 7 7M7 12h11"/>'), next: ic('<path d="M10 5l7 7-7 7M17 12H5"/>'), list: ic('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'), eye: ic('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), ear: ic('<path d="M11 5L6 9H3v6h3l5 4zM15 9a4 4 0 010 6M18 6a8 8 0 010 12"/>'), rep: ic('<path d="M4 11V9a3 3 0 013-3h12M16 3l3 3-3 3M20 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3"/>'), photo: ic('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>') }
 const mem = {}, load = (k, d) => { try { const v = localStorage.getItem('noah.' + k); return v === null ? (k in mem ? mem[k] : d) : JSON.parse(v) } catch { return k in mem ? mem[k] : d } }
 const save = (k, v) => { mem[k] = v; try { localStorage.setItem('noah.' + k, JSON.stringify(v)) } catch { } }
 
@@ -16,7 +16,7 @@ let woke = false; addEventListener('pointerup', () => { if (woke) return; woke =
 // ---- screens ----
 const later = (f, ms) => { const s = live; setTimeout(() => s === live && f(), ms) }          // dropped if the screen has changed
 let backTo = null
-function scr(cls, html, back) { live++; hush(); backTo = back || pickScreen; $.innerHTML = `<section class="scr ${cls}">${html}</section>`; const el = $.firstChild; el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => go(backTo)); return el }
+function scr(cls, html, back) { live++; hush(); quiet(); backTo = back || pickScreen; $.innerHTML = `<section class="scr ${cls}">${html}</section>`; const el = $.firstChild; el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => go(backTo)); return el }
 function party(el, onNext, onList) {
   sfx('win'); setTimeout(() => play('win'), 700)
   for (let i = 0; i < 46; i++) { const c = document.createElement('i'); c.className = 'cf'; c.style.cssText = `left:${Math.random() * 100}%;background:${['#d92b2b', '#1f4fd1', '#ffffff', '#ffd23f', '#d92b2b'][i % 5]};animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * .8}s`; el.append(c) }
@@ -55,8 +55,8 @@ async function keep() {
 }
 function homeScreen() {
   const el = scr('home', `<svg class="sky" viewBox="0 0 414 736" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="414" height="736" fill="#1f4fd1"/><circle cx="207" cy="315" r="190" fill="#3f6df0"/><circle cx="207" cy="315" r="145" fill="#ffd23f"/>${[[40, 90], [370, 120], [60, 230], [350, 240], [385, 40], [25, 160], [330, 70], [90, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${2 + i % 3}" fill="#fff"/>`).join('')}<path d="M0 480h40v-60h50v40h34v-90h52v70h40v-40h48v60h34v-100h46v80h30v-40h40V736H0z" fill="#14307f"/>${Array.from({ length: 22 }, (_, i) => `<rect x="${12 + i * 97 % 390}" y="${470 + i * 31 % 90}" width="9" height="12" rx="2" fill="#ffd23f" opacity=".75"/>`).join('')}<path d="M0 560Q207 500 414 560V736H0z" fill="#b01f24"/></svg>
-<h1>سوبر نوح</h1><button id="off" ${note[1] ? '' : 'disabled'}>${note[0]}</button><div class="hero"><img src="assets/pics/hero-cheer.webp" alt=""></div><div class="two"><button class="big" data-p><img src="assets/pics/puzzle.webp" alt="">بازل</button><button class="big" data-c><span class="num">123</span>أرقام</button></div><button class="par"><span class="hold"></span>للأهل: دوس مطوّل</button>`)
-  el.querySelector('#off').onclick = keep; el.querySelector('[data-p]').onclick = () => go(pickScreen); el.querySelector('[data-c]').onclick = () => go(pathScreen); hold(el.querySelector('.par'), parentsScreen)
+<h1>سوبر نوح</h1><button id="off" ${note[1] ? '' : 'disabled'}>${note[0]}</button><div class="hero"><img src="assets/pics/hero-cheer.webp" alt=""></div><div class="two"><button class="big" data-p><img src="assets/pics/puzzle.webp" alt="">بازل</button><button class="big" data-c><span class="num">123</span>أرقام</button></div><button class="quran" data-q>القرآن</button><button class="par"><span class="hold"></span>للأهل: دوس مطوّل</button>`)
+  el.querySelector('#off').onclick = keep; el.querySelector('[data-q]').onclick = surahsScreen; el.querySelector('[data-p]').onclick = () => go(pickScreen); el.querySelector('[data-c]').onclick = () => go(pathScreen); hold(el.querySelector('.par'), parentsScreen)
 }
 
 function parentsScreen() {
@@ -65,7 +65,7 @@ function parentsScreen() {
 <h3>البازل اللي خلّصه</h3><div class="lv">${SIZES.map(n => `<div><div class="num">${n}</div><small>${(won[n] || []).length} مرة</small></div>`).join('')}</div>
 <h3>بيعدّ لحد كام؟</h3><p>التطبيق بيبدأ معاه من الرقم اللي بعده.${nums[Math.min(20, d + 1)] !== undefined && d < 20 ? ` آخر مرة في رقم ${d + 1} جاوب ${nums[d + 1]} من 6 من أول مرة، ومحتاج 4.` : ''}</p><div class="step"><button data-d="1" aria-label="زوّد">+</button><span class="num">${d}</span><button data-d="-1" aria-label="قلّل">−</button></div>
 <h3>مدة اللعب</h3><p>لما الوقت يخلص، يكمّل اللي في إيده وبعدين التطبيق يرتاح نص ساعة.</p><div class="seg">${[[10, '10 دقايق'], [15, '15'], [20, '20'], [0, 'مفتوح']].map(([m, t]) => `<button data-m="${m}" class="${m === limit ? 'on' : ''}">${t}</button>`).join('')}</div>
-<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.3. الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
+<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.4. نص القرآن: quran-json (CC BY 4.0). الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
   const again = () => { const y = el.querySelector('.in').scrollTop; parentsScreen(); document.querySelector('.pp .in').scrollTop = y }
   el.querySelector('[data-back]').onclick = homeScreen
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { save('done', Math.max(0, Math.min(20, d + +b.dataset.d))); again() })
@@ -75,7 +75,7 @@ function parentsScreen() {
 
 // ---- photos from the phone: cut to the board's shape and kept in this browser only ----
 const pics = {}, mine = new Map()
-const db = (mode, f) => new Promise((ok, no) => { const o = indexedDB.open('noah', 1); o.onupgradeneeded = () => o.result.createObjectStore('photos'); o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction('photos', mode), q = f(t.objectStore('photos')); t.oncomplete = () => { ok(q.result); o.result.close() }; t.onerror = () => no(t.error) } })
+const db = (mode, f, store = 'photos') => new Promise((ok, no) => { const o = indexedDB.open('noah', 2); o.onupgradeneeded = () => { for (const n of ['photos', 'sound']) if (!o.result.objectStoreNames.contains(n)) o.result.createObjectStore(n) }; o.onerror = () => no(o.error); o.onsuccess = () => { const t = o.result.transaction(store, mode), q = f(t.objectStore(store)); t.oncomplete = () => { ok(q.result); o.result.close() }; t.onerror = () => no(t.error) } })
 const picture = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u })
 function addPhoto(then) {
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.style.display = 'none'; document.body.append(f)
@@ -89,14 +89,15 @@ function addPhoto(then) {
 }
 
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault())
-document.addEventListener('touchmove', e => { if (!e.target.closest('.grid,.pp .in')) e.preventDefault() }, { passive: false })
-document.addEventListener('visibilitychange', () => { if (document.hidden) hush() })
+document.addEventListener('touchmove', e => { if (!e.target.closest('.grid,.pp .in,.ql,.page')) e.preventDefault() }, { passive: false })
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); quiet() } })
 ;(async () => {
   $.innerHTML = '<section class="scr rest" style="background:var(--violet)"><img class="h" src="assets/pics/hero-stand.webp" alt=""><h2 id="pct" class="num">0</h2></section>'
   let n = 0; const all = SCENES.length + 4, tick = () => { const p = document.getElementById('pct'); if (p) p.textContent = Math.round(++n / all * 100) }
   const sounds = async () => { const s = await (await fetch('assets/sounds.json')).json(); for (const k in s) src[k] = URL.createObjectURL(new Blob([Uint8Array.from(atob(s[k]), c => c.charCodeAt(0))], { type: 'audio/mpeg' })); for (let i = 0; i < 4; i++) tick() }
   await Promise.all([...SCENES.map(async k => { pics[k] = await picture(`assets/scenes/${k}.webp`); tick() }), sounds().catch(() => { })])
   try { const [ids, v] = [await db('readonly', s => s.getAllKeys()), await db('readonly', s => s.getAll())]; for (let i = 0; i < ids.length; i++) mine.set(ids[i], { id: ids[i], img: await picture(v[i]) }) } catch { }
+  try { await loadVoice() } catch { }
   homeScreen()
   keep()
 })()
