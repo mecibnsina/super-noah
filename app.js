@@ -42,13 +42,15 @@ const wait = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(
 async function keep() {
   if (self.top !== self) return tell('النسخة دي محتاجة نت')
   if (!('serviceWorker' in navigator) || !('caches' in self)) return tell('عشان تشتغل من غير نت، افتحها من Safari العادي، مش الخاص')
+  // iPhone keeps the Home Screen game's storage apart from Safari's, so a copy saved in Safari never reaches the icon
+  if (navigator.standalone === false) return tell('ضيفها على الشاشة الرئيسية وافتحها من هناك')
   let step = 'sw'
   try {
     await wait(navigator.serviceWorker.register('sw.js?v=' + V, { updateViaCache: 'none' }), 20e3, 'timeout'); step = 'cache'
     const c = await caches.open(V), left = []; for (const f of FILES) if (!await c.match(f)) left.push(f)
     let n = FILES.length - left.length; const show = () => tell(`بتتحفظ على الموبايل: ${Math.floor(n / FILES.length * 100)}٪`)
     if (left.length) { show(); const one = async () => { for (let f; f = left.shift();) { step = f; for (let i = 0; ; i++) try { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); break } catch (e) { if (i === 2) throw e } n++; show() } }; await Promise.all([one(), one(), one()]) }
-    step = 'ready'; await wait(navigator.serviceWorker.ready, 20e3, 'timeout')
+    step = 'ready'; await wait((async () => { while (!((await navigator.serviceWorker.getRegistration())?.active?.scriptURL || '').endsWith(V) || !navigator.serviceWorker.controller) await new Promise(r => setTimeout(r, 200)) })(), 20e3, 'timeout')
     for (const k of await caches.keys()) if (k.startsWith('noah-') && k !== V) await caches.delete(k)
     tell('✓ جاهزة من غير نت')
   } catch (e) { tell(navigator.onLine === false ? 'مفيش نت، والحفظ لسه ما كملش' : `الحفظ ما كملش، دوس هنا يعيد (${step}: ${String(e.message || e).slice(0, 40)})`, true) }
@@ -65,7 +67,7 @@ function parentsScreen() {
 <h3>البازل اللي خلّصه</h3><div class="lv">${SIZES.map(n => `<div><div class="num">${n}</div><small>${(won[n] || []).length} مرة</small></div>`).join('')}</div>
 <h3>بيعدّ لحد كام؟</h3><p>التطبيق بيبدأ معاه من الرقم اللي بعده.${nums[Math.min(20, d + 1)] !== undefined && d < 20 ? ` آخر مرة في رقم ${d + 1} جاوب ${nums[d + 1]} من 6 من أول مرة، ومحتاج 4.` : ''}</p><div class="step"><button data-d="1" aria-label="زوّد">+</button><span class="num">${d}</span><button data-d="-1" aria-label="قلّل">−</button></div>
 <h3>مدة اللعب</h3><p>لما الوقت يخلص، يكمّل اللي في إيده وبعدين التطبيق يرتاح نص ساعة.</p><div class="seg">${[[10, '10 دقايق'], [15, '15'], [20, '20'], [0, 'مفتوح']].map(([m, t]) => `<button data-m="${m}" class="${m === limit ? 'on' : ''}">${t}</button>`).join('')}</div>
-<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.4. نص القرآن: quran-json (CC BY 4.0). الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
+<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.5. نص القرآن: quran-json (CC BY 4.0). الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
   const again = () => { const y = el.querySelector('.in').scrollTop; parentsScreen(); document.querySelector('.pp .in').scrollTop = y }
   el.querySelector('[data-back]').onclick = homeScreen
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { save('done', Math.max(0, Math.min(20, d + +b.dataset.d))); again() })
