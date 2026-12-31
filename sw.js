@@ -1,9 +1,7 @@
-// Keeps every file on the phone, so the app opens without internet. Change V with every version.
-const V = 'noah-0.2', A = 'assets/'
-const FILES = ['./', 'index.html', 'style.css', 'puzzle.js', 'numbers.js', 'app.js', 'manifest.json', A + 'cairo.woff2', A + 'andika.woff2', A + 'icon-180.png', A + 'icon-512.png',
-  ...'jungle street sea space farm dino train sky garden party snow build'.split(' ').map(k => `${A}scenes/${k}.webp`),
-  ...'apple star car fish duck banana flower rocket strawberry dino lion ball bee cat balloon bus puzzle moon train speaker hero-stand hero-wave hero-cheer'.split(' ').map(k => `${A}pics/${k}.webp`),
-  A + 'sounds.json']
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())))
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())))
-self.addEventListener('fetch', e => { if (e.request.method === 'GET') e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))) })
+// Serves the saved files, so the game opens without internet. The page itself saves them, see keep() in app.js.
+importScripts('files.js')
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
+// this version's copy, then the internet, then an older copy
+self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return
+  const o = { ignoreSearch: true, ignoreVary: true }; e.respondWith(caches.open(V).then(c => c.match(e.request, o)).then(r => r || fetch(e.request.url, { cache: 'no-cache' }).catch(() => caches.match(e.request, o).then(x => x || Response.error())))) })

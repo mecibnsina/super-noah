@@ -35,11 +35,28 @@ function restScreen() {
   play('bye'); hold(el.querySelector('.par'), () => { save('time', { used: 0, last: 0 }); homeScreen() })
 }
 
-let saved = false                                             // true once every file is on the phone
+// ---- saving the game on the phone, with a line on the home screen that says how far it is, or why it cannot ----
+let note = ['', false]
+function tell(t, retry) { note = [t, !!retry]; const o = document.getElementById('off'); if (o) { o.textContent = t; o.disabled = !retry } }
+const wait = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))])
+async function keep() {
+  if (self.top !== self) return tell('النسخة دي محتاجة نت')
+  if (!('serviceWorker' in navigator) || !('caches' in self)) return tell('عشان تشتغل من غير نت، افتحها من Safari العادي، مش الخاص')
+  let step = 'sw'
+  try {
+    await wait(navigator.serviceWorker.register('sw.js?v=' + V, { updateViaCache: 'none' }), 20e3, 'timeout'); step = 'cache'
+    const c = await caches.open(V), left = []; for (const f of FILES) if (!await c.match(f)) left.push(f)
+    let n = FILES.length - left.length; const show = () => tell(`بتتحفظ على الموبايل: ${Math.floor(n / FILES.length * 100)}٪`)
+    if (left.length) { show(); const one = async () => { for (let f; f = left.shift();) { step = f; for (let i = 0; ; i++) try { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw new Error(r.status); await c.put(f, r); break } catch (e) { if (i === 2) throw e } n++; show() } }; await Promise.all([one(), one(), one()]) }
+    step = 'ready'; await wait(navigator.serviceWorker.ready, 20e3, 'timeout')
+    for (const k of await caches.keys()) if (k.startsWith('noah-') && k !== V) await caches.delete(k)
+    tell('✓ جاهزة من غير نت')
+  } catch (e) { tell(navigator.onLine === false ? 'مفيش نت، والحفظ لسه ما كملش' : `الحفظ ما كملش، دوس هنا يعيد (${step}: ${String(e.message || e).slice(0, 40)})`, true) }
+}
 function homeScreen() {
   const el = scr('home', `<svg class="sky" viewBox="0 0 414 736" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="414" height="736" fill="#1f4fd1"/><circle cx="207" cy="315" r="190" fill="#3f6df0"/><circle cx="207" cy="315" r="145" fill="#ffd23f"/>${[[40, 90], [370, 120], [60, 230], [350, 240], [385, 40], [25, 160], [330, 70], [90, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${2 + i % 3}" fill="#fff"/>`).join('')}<path d="M0 480h40v-60h50v40h34v-90h52v70h40v-40h48v60h34v-100h46v80h30v-40h40V736H0z" fill="#14307f"/>${Array.from({ length: 22 }, (_, i) => `<rect x="${12 + i * 97 % 390}" y="${470 + i * 31 % 90}" width="9" height="12" rx="2" fill="#ffd23f" opacity=".75"/>`).join('')}<path d="M0 560Q207 500 414 560V736H0z" fill="#b01f24"/></svg>
-<h1>سوبر نوح</h1><p id="off" ${saved ? '' : 'hidden'}>✓ جاهزة من غير نت</p><div class="hero"><img src="assets/pics/hero-cheer.webp" alt=""></div><div class="two"><button class="big" data-p><img src="assets/pics/puzzle.webp" alt="">بازل</button><button class="big" data-c><span class="num">123</span>أرقام</button></div><button class="par"><span class="hold"></span>للأهل: دوس مطوّل</button>`)
-  el.querySelector('[data-p]').onclick = () => go(pickScreen); el.querySelector('[data-c]').onclick = () => go(pathScreen); hold(el.querySelector('.par'), parentsScreen)
+<h1>سوبر نوح</h1><button id="off" ${note[1] ? '' : 'disabled'}>${note[0]}</button><div class="hero"><img src="assets/pics/hero-cheer.webp" alt=""></div><div class="two"><button class="big" data-p><img src="assets/pics/puzzle.webp" alt="">بازل</button><button class="big" data-c><span class="num">123</span>أرقام</button></div><button class="par"><span class="hold"></span>للأهل: دوس مطوّل</button>`)
+  el.querySelector('#off').onclick = keep; el.querySelector('[data-p]').onclick = () => go(pickScreen); el.querySelector('[data-c]').onclick = () => go(pathScreen); hold(el.querySelector('.par'), parentsScreen)
 }
 
 function parentsScreen() {
@@ -48,7 +65,7 @@ function parentsScreen() {
 <h3>البازل اللي خلّصه</h3><div class="lv">${SIZES.map(n => `<div><div class="num">${n}</div><small>${(won[n] || []).length} مرة</small></div>`).join('')}</div>
 <h3>بيعدّ لحد كام؟</h3><p>التطبيق بيبدأ معاه من الرقم اللي بعده.${nums[Math.min(20, d + 1)] !== undefined && d < 20 ? ` آخر مرة في رقم ${d + 1} جاوب ${nums[d + 1]} من 6 من أول مرة، ومحتاج 4.` : ''}</p><div class="step"><button data-d="1" aria-label="زوّد">+</button><span class="num">${d}</span><button data-d="-1" aria-label="قلّل">−</button></div>
 <h3>مدة اللعب</h3><p>لما الوقت يخلص، يكمّل اللي في إيده وبعدين التطبيق يرتاح نص ساعة.</p><div class="seg">${[[10, '10 دقايق'], [15, '15'], [20, '20'], [0, 'مفتوح']].map(([m, t]) => `<button data-m="${m}" class="${m === limit ? 'on' : ''}">${t}</button>`).join('')}</div>
-<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.2. الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
+<h3>صور البازل بتاعتكم</h3><p>${mine.size ? 'الصور محفوظة على الموبايل ده بس.' : 'لسه مفيش صور. ضيفوها من شاشة البازل، وبتتحفظ على الموبايل ده بس.'}</p><div class="phs">${[...mine.values()].map(p => `<div><img src="${p.img.src}" alt=""><button data-x="${p.id}">امسح</button></div>`).join('')}</div><p style="margin-top:28px;font-size:13px;color:#666">نسخة 0.3. الرسومات: Twemoji (CC BY 4.0) وشخصية «سوبر نوح» من عندنا.</p></div>`, homeScreen)
   const again = () => { const y = el.querySelector('.in').scrollTop; parentsScreen(); document.querySelector('.pp .in').scrollTop = y }
   el.querySelector('[data-back]').onclick = homeScreen
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { save('done', Math.max(0, Math.min(20, d + +b.dataset.d))); again() })
@@ -81,5 +98,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) hush(
   await Promise.all([...SCENES.map(async k => { pics[k] = await picture(`assets/scenes/${k}.webp`); tick() }), sounds().catch(() => { })])
   try { const [ids, v] = [await db('readonly', s => s.getAllKeys()), await db('readonly', s => s.getAll())]; for (let i = 0; i < ids.length; i++) mine.set(ids[i], { id: ids[i], img: await picture(v[i]) }) } catch { }
   homeScreen()
-  try { if (self.top === self && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(() => { }); navigator.serviceWorker.ready.then(() => { saved = true; const o = document.getElementById('off'); if (o) o.hidden = false }) } } catch { }
+  keep()
 })()

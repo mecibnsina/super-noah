@@ -80,4 +80,4 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
 @media(orientation:landscape) and (max-height:500px){#turn{display:flex}#app{visibility:hidden}}
 @media(max-height:600px){.home .hero img{height:100%}.big{height:130px}.tot{height:84px;font-size:70px;line-height:84px}.tile{height:112px}.frame button,.frame i{aspect-ratio:1/.86}.frame img{width:auto;height:76%}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
-#off{position:relative;margin:0;color:#fff;font-size:15px}#off[hidden]{display:block;visibility:hidden}
+#off{position:relative;min-height:44px;padding:0 14px;color:#fff;font-size:15px;line-height:1.4}
